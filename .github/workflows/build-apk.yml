@@ -1,0 +1,119 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # ---------------------------------------------------------------- LOGO
+      # Drop your own logo.png in the repository root and every launcher icon
+      # and the in-app logo are rebuilt from it before the APK is compiled.
+      - name: Apply logo.png to all launcher icons
+        run: |
+          set -euo pipefail
+          if [ ! -f logo.png ]; then
+            echo "logo.png not found in the repository root. Keeping the default icons."
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          RES=app/src/main/res
+          # The default icons are vectors; the custom logo replaces them with PNGs.
+          rm -f "$RES/mipmap-anydpi/ic_launcher.xml" \
+                "$RES/mipmap-anydpi/ic_launcher_round.xml" \
+                "$RES/drawable/app_logo.xml" \
+                "$RES/drawable/ic_launcher_foreground.xml"
+          mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" \
+                   "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/drawable"
+          square() {
+            size="$1"
+            out="$2"
+            convert logo.png -auto-orient -resize "${size}x${size}^" -gravity center \
+              -extent "${size}x${size}" -strip "$out"
+          }
+          square 48   "$RES/mipmap-mdpi/ic_launcher.png"
+          square 48   "$RES/mipmap-mdpi/ic_launcher_round.png"
+          square 72   "$RES/mipmap-hdpi/ic_launcher.png"
+          square 72   "$RES/mipmap-hdpi/ic_launcher_round.png"
+          square 96   "$RES/mipmap-xhdpi/ic_launcher.png"
+          square 96   "$RES/mipmap-xhdpi/ic_launcher_round.png"
+          square 144  "$RES/mipmap-xxhdpi/ic_launcher.png"
+          square 144  "$RES/mipmap-xxhdpi/ic_launcher_round.png"
+          square 192  "$RES/mipmap-xxxhdpi/ic_launcher.png"
+          square 192  "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
+          square 432  "$RES/drawable/ic_launcher_foreground.png"
+          square 512  "$RES/drawable/app_logo.png"
+          echo "Launcher icons rebuilt from logo.png"
+
+      # ------------------------------------------------------- SHERPA-ONNX
+      - name: Download Sherpa-ONNX v2.0.4 Android libraries
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/sherpa-onnx-android.tar.bz2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-android.tar.bz2
+          tar -xjf /tmp/sherpa-onnx-android.tar.bz2 -C /tmp
+          mkdir -p app/src/main/jniLibs
+          for abi in arm64-v8a armeabi-v7a; do
+            mkdir -p "app/src/main/jniLibs/$abi"
+            cp /tmp/jniLibs/"$abi"/*.so "app/src/main/jniLibs/$abi"/
+          done
+          ls -l app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
+
+      - name: Download matching Sherpa-ONNX v2.0.4 Kotlin API
+        run: |
+          set -euo pipefail
+          DEST=app/src/main/java/com/k2fsa/sherpa/onnx
+          mkdir -p "$DEST"
+          curl -fL --retry 3 -o "$DEST/Tts.kt" \
+            https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.4/sherpa-onnx/kotlin-api/Tts.kt
+          head -5 "$DEST/Tts.kt"
+
+      - name: Prepare Gradle wrapper
+        run: |
+          set -euo pipefail
+          if [ ! -f gradlew ]; then
+            curl -fL --retry 3 -o gradlew \
+              https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradlew
+            curl -fL --retry 3 -o gradlew.bat \
+              https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradlew.bat
+          fi
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fL --retry 3 -o gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar
+          fi
+          chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: noorvoice-tts-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
