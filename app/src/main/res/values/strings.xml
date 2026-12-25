@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit the app name here. It is used on the launcher and in Settings. -->
+    <string name="app_name">NoorVoice TTS</string>
+    <string name="engine_label">NoorVoice TTS engine</string>
+
+    <string name="tagline">Offline Bengali, Arabic and English speech</string>
+    <string name="model_status_loaded">Voice model: Loaded</string>
+    <string name="model_status_missing">Voice model: Not imported</string>
+    <string name="model_status_loading">Voice model: Loading…</string>
+    <string name="model_hint_loaded">The engine is warm and ready for instant speech.</string>
+    <string name="model_hint_missing">Import a Sherpa-ONNX voice (model.onnx + tokens.txt) to start speaking.</string>
+
+    <string name="import_voice">Import Voice Model</string>
+    <string name="import_voice_hint">Choose model.onnx and tokens.txt, or a .zip file with both.</string>
+    <string name="custom_words">Custom Pronunciation Dictionary</string>
+    <string name="battery_unrestricted">Battery Unrestricted Shortcut</string>
+    <string name="open_tts_settings">Set as Default System TTS</string>
+    <string name="keep_alive">Keep engine warm in memory</string>
+    <string name="test_speech_title">Test Speech Box</string>
+    <string name="test_speech_hint">Type Bengali, Arabic or English text</string>
+    <string name="speak">Speak</string>
+    <string name="stop">Stop</string>
+
+    <string name="custom_words_title">Custom Words</string>
+    <string name="custom_words_hint">One word per line: word = /ipa/\nExample: নূর = nuːr</string>
+    <string name="save">Save</string>
+    <string name="saved">Dictionary saved</string>
+
+    <string name="engine_settings_title">NoorVoice TTS settings</string>
+    <string name="engine_settings_intro">NoorVoice speaks Bengali, Arabic and English offline.</string>
+    <string name="open_system_tts">Open Android text-to-speech settings</string>
+    <string name="close">Close</string>
+
+    <string name="battery_dialog_message">To keep speech running in the background, allow NoorVoice to run without battery limits.</string>
+    <string name="open">Open</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="sample_bn">আসসালামু আলাইকুম। আজ আকাশ পরিষ্কার।</string>
+    <string name="sample_ar">السلام عليكم. الطقس جميل اليوم.</string>
+    <string name="sample_en">Hello, welcome to NoorVoice.</string>
+    <string name="sample_mixed">আসসালামু আলাইকুম, hello, السلام عليكم!</string>
+
+    <string name="import_done">Voice model imported</string>
+    <string name="import_failed">Could not import the voice model</string>
+    <string name="no_model">Import a voice model first</string>
+</resources>
