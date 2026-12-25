@@ -1,0 +1,18 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# Sherpa-ONNX native libraries are downloaded by CI (and by tools/fetch-sherpa.sh)
+/app/src/main/jniLibs/
+# Sherpa-ONNX Kotlin API (downloaded from release tag v2.0.4 by CI and tools/fetch-sherpa.sh)
+/app/src/main/java/com/k2fsa/
+# Downloaded voice models
+/app/src/main/assets/tts-model/
+*.zip
