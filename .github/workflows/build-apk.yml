@@ -43,30 +43,52 @@ jobs:
           ls "$SDK/build-tools"
 
       # ---------------------------------------------------------------- LOGO
-      # Upload your own logo.png to the repository root. Every launcher icon
-      # and the in-app logo are then rebuilt from it before the APK is compiled.
-      # Only a real logo.png is used. No stand-in image is created.
-      - name: Apply logo.png to all launcher icons
+      # Upload your picture to the repository root, named logo.png or as any
+      # .png/.jpg/.jpeg/.webp file. Every launcher icon and the in-app logo
+      # are then rebuilt from it before the APK is compiled.
+      # No stand-in picture is ever created.
+      - name: Apply the uploaded picture to all launcher icons
         run: |
           set -euo pipefail
-          if [ ! -f logo.png ]; then
-            echo "::warning::logo.png is not in the repository root. The default icons stay."
+          SRC=""
+          if [ -f logo.png ]; then
+            SRC="logo.png"
+          else
+            for f in *.png *.jpg *.jpeg *.PNG *.JPG *.JPEG *.webp; do
+              [ -f "$f" ] || continue
+              SRC="$f"
+              break
+            done
+          fi
+          if [ -z "$SRC" ]; then
+            echo "::warning::No logo.png or other picture in the repository root. The default icons stay."
             exit 0
           fi
+          echo "Using $SRC as the logo source"
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
           RES=app/src/main/res
-          # The default icons are vectors; the custom logo replaces them with PNGs.
+          # The default icons are vectors; the custom picture replaces them with PNGs.
           rm -f "$RES/mipmap-anydpi/ic_launcher.xml" \
                 "$RES/mipmap-anydpi/ic_launcher_round.xml" \
                 "$RES/drawable/app_logo.xml" \
                 "$RES/drawable/ic_launcher_foreground.xml"
           mkdir -p "$RES/mipmap-mdpi" "$RES/mipmap-hdpi" "$RES/mipmap-xhdpi" \
                    "$RES/mipmap-xxhdpi" "$RES/mipmap-xxxhdpi" "$RES/drawable"
+          # A tall portrait photo keeps its top part (the face), everything else
+          # is cropped from the centre.
+          GEOM=$(identify -format '%w %h' "$SRC")
+          W=${GEOM%% *}
+          H=${GEOM##* }
+          GRAVITY=center
+          if [ "$H" -gt $((W * 6 / 5)) ]; then
+            GRAVITY=north
+          fi
+          echo "Picture is ${W}x${H}, crop from $GRAVITY"
           square() {
             size="$1"
             out="$2"
-            convert logo.png -auto-orient -resize "${size}x${size}^" -gravity center \
+            convert "$SRC" -auto-orient -resize "${size}x${size}^" -gravity "$GRAVITY" \
               -extent "${size}x${size}" -strip "$out"
           }
           square 48   "$RES/mipmap-mdpi/ic_launcher.png"
@@ -81,7 +103,8 @@ jobs:
           square 192  "$RES/mipmap-xxxhdpi/ic_launcher_round.png"
           square 432  "$RES/drawable/ic_launcher_foreground.png"
           square 512  "$RES/drawable/app_logo.png"
-          echo "Launcher icons rebuilt from logo.png"
+          ls -l "$RES/mipmap-xxxhdpi" "$RES/drawable/app_logo.png"
+          echo "Launcher icons rebuilt from $SRC"
 
       # ------------------------------------------------------- SHERPA-ONNX
       - name: Download Sherpa-ONNX v2.0.4 Android libraries
